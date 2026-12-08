@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Acting Type | Issue 03</title>
+<title>Verb | Issue 03</title>
 <style>
   :root {
     color-scheme: light;
@@ -100,7 +100,6 @@
     margin: 0; font-weight: 400; font-size: clamp(75px, 10.9vw, 164px);
     letter-spacing: -.083em; line-height: .80;
   }
-  .entry h1 span { display: block; }
   .entry-main { font-size: clamp(15px, 1.2vw, 18px); line-height: 1.58; max-width: 35ch; }
   .entry-main p { margin: 0 0 17px; }
   .entry-main p + p { color: var(--quiet); }
@@ -165,7 +164,7 @@
 </head>
 <body data-view="entry">
 <header class="masthead" inert>
-  <a class="edition" href="#intro">03 / ACTING TYPE</a>
+  <a class="edition" href="#intro">03 / VERB</a>
   <div class="stage-action" id="stage-action" aria-hidden="true"><span class="stage-letter" id="letter">A</span><span class="stage-verb" id="verb">Assemble</span></div>
   <button class="close-poem" id="close-poem" type="button" aria-label="Close poem" hidden>×</button>
 </header>
@@ -174,7 +173,7 @@
   <button class="open-poem" id="open-poem" type="button" aria-label="Read the poem for A, Assemble" aria-controls="reading" aria-expanded="false" inert></button>
 </div>
 <div class="fallback" id="fallback" aria-hidden="true">A</div>
-<main class="reel" aria-label="Acting Type, an alphabet of actions" inert></main>
+<main class="reel" aria-label="Verb, an alphabet of actions" inert></main>
 <section id="reading" class="reading" aria-label="Poem" inert>
   <div class="poem-frame" id="poem-frame"></div>
 </section>
@@ -183,7 +182,7 @@
   <div class="entry-layout">
     <div>
       <p class="entry-issue">ISSUE 03</p>
-      <h1 id="entry-title"><span>Acting</span> <span>Type</span></h1>
+      <h1 id="entry-title">Verb</h1>
     </div>
     <div class="entry-main">
       <p>26 letters, 26 animations, 26 short poems.</p>
@@ -211,7 +210,13 @@ const turn = (o, x, y, angle) => {
   o.angle = angle;
 };
 
-// Every mark is a printed instance of the current letter. These gestures move the marks in place.
+const proofLine = 'THIS LINE STANDS';
+const proofPitch = .079;
+const proofCenterY = .11;
+const pressRestY = -.30;
+const proofSlot = i => (i - (proofLine.length - 1) / 2) * proofPitch;
+
+// Each gesture moves the marks that form its letter or the type it acts on.
 const alphabet = [
   ['Assemble', 4920, (p, t, o) => {
     const a = beat(t - .12 * p.v, .06, .27, .39, .80);
@@ -386,11 +391,25 @@ const alphabet = [
     o.y += .14 * a * (1 - p.v) * Math.sin(p.x * 3);
     o.angle = Math.sign(p.x) * -.24 * a;
   }],
-  ['Cross', 4530, (p, t, o) => {
-    const diagonal = p.x * p.y < 0 ? -1 : 1;
-    const a = beat(t, .09, .33, .58, .93);
-    turn(o, p.x, p.y, diagonal * a * .84);
-    o.x += .14 * diagonal * a;
+  ['X-out', 5920, (p, t, o) => {
+    if (p.sort === 'proof') {
+      const set = beat(t - p.rank * .038, .12, .30, .78, .94);
+      o.y += (1 - set) * .11;
+      o.size = set * 2.92;
+      return;
+    }
+    if (p.sort === 'overprint') {
+      const show = beat(t, .29, .445, .79, .93);
+      const press = beat(t - p.rank * .022, .445, .565, .73, .865);
+      o.y = mix(pressRestY, proofCenterY, press);
+      o.size = show * (3.13 + press * .38);
+      return;
+    }
+    const gather = beat(t, .08, .445, .77, .984);
+    const slot = Math.round(p.x / proofPitch + (proofLine.length - 1) / 2);
+    o.x = mix(p.x, proofSlot(clamp(slot, 0, proofLine.length - 1)), gather);
+    o.y = mix(p.y, pressRestY, gather);
+    o.size = 1 - beat(t, .285, .445, .805, .974);
   }],
   ['Yield', 4840, (p, t, o) => {
     const a = beat(t - .11 * p.v, .04, .29, .62, .86);
@@ -434,7 +453,7 @@ const poems = [
   ['A thread slips from my cuff.', 'By the time the bus comes', 'it’s wound around my hand.'],
   ['We were going straight home.', 'Then smoke from the bakery', 'crossed the road.'],
   ['We move the tables apart.', 'A chair fits in the gap.', 'Someone stays for dinner.'],
-  ['Two paths meet in the grass.', 'One is worn to dirt.', 'I take the other.'],
+  ['I pulled one proof.', 'A row of x’s across the line.', 'The lead went back in the case.'],
   ['The gate gives at last.', 'A branch on the other side', 'had been holding it shut.'],
   ['Too steep to walk straight.', 'We turn at every stone.', 'From the top our tracks stitch', 'the hill together.'],
 ];
@@ -482,6 +501,21 @@ for (const {letter, verb} of alphabet) {
 const GRID = 34;
 const TILE = 128;
 const colors = ['#96876d', '#795f36', '#4b320c'];
+const glyphs = [...alphabet.map(scene => scene.letter), 'x'];
+
+function makeProofSorts() {
+  const proof = [];
+  const overprint = [];
+  [...proofLine].forEach((letter, i) => {
+    const x = proofSlot(i);
+    const rank = i / (proofLine.length - 1);
+    if (letter !== ' ') {
+      proof.push({x, y: proofCenterY, rank, glyph: glyphs.indexOf(letter), ink: 0, sort: 'proof'});
+    }
+    overprint.push({x, y: pressRestY, rank, glyph: glyphs.indexOf('x'), ink: 2, sort: 'overprint'});
+  });
+  return [...proof, ...overprint];
+}
 
 function makeLetterforms() {
   const mask = document.createElement('canvas');
@@ -518,16 +552,17 @@ function makeLetterforms() {
     columnOrder.forEach((point, i) => { point.rank = i / Math.max(1, points.length - 1); });
     scene.points = scene.copies === 1 ? points : points.flatMap(p =>
       Array.from({length: scene.copies}, (_,copy) => ({...p, copy})));
+    if (scene.letter === 'X') scene.points.push(...makeProofSorts());
   }
 }
 
 function makeInkSheet() {
   const sheet = document.createElement('canvas');
   sheet.width = TILE * colors.length;
-  sheet.height = TILE * alphabet.length;
+  sheet.height = TILE * glyphs.length;
   const pen = sheet.getContext('2d');
   pen.font = 'bold 149px "Courier New", Courier, monospace';
-  for (const {index, letter} of alphabet) {
+  glyphs.forEach((letter, index) => {
     const m = pen.measureText(letter);
     const centerX = (TILE + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
     const centerY = (TILE + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
@@ -535,7 +570,7 @@ function makeInkSheet() {
       pen.fillStyle = color;
       pen.fillText(letter, shade * TILE + centerX, index * TILE + centerY);
     });
-  }
+  });
   return sheet;
 }
 
@@ -609,11 +644,11 @@ function pose(index, now, buffer) {
     mark.y = p.y;
     mark.angle = 0;
     mark.size = 1;
-    mark.letter = index;
+    mark.letter = p.glyph ?? index;
     scene.gesture(p, phase, mark);
     const travel = Math.abs(mark.x - p.x) + Math.abs(mark.y - p.y) +
       Math.abs(mark.size - 1) * .15 + Math.abs(Math.sin(mark.angle)) * .07;
-    mark.shade = travel > .052 ? 2 : travel > .012 ? 1 : 0;
+    mark.shade = p.ink ?? (travel > .052 ? 2 : travel > .012 ? 1 : 0);
   }
   return scene.points.length;
 }
