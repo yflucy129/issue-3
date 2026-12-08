@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Acting Type | Issue 03</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #3e301d;
+    --quiet: #766852;
+    --accent: #77531a;
+    --mono: "Courier New", Courier, monospace;
+    --margin: clamp(20px, 5vw, 80px);
+    --rail: 72px;
+    --beat: 100vh;
+  }
+  @supports (height: 100svh) {
+    :root { --beat: 100svh; }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--paper); scrollbar-width: none; }
+  html.stage-locked { overflow: hidden; overscroll-behavior: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { margin: 0; font: 14px/1.4 var(--mono); color: var(--ink); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  :is(a, button):focus-visible { outline: 1px solid var(--accent); outline-offset: 5px; }
+  .sr-only {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .masthead {
+    position: fixed; z-index: 4; inset: 0 0 auto;
+    padding: calc(clamp(22px, 4.8vh, 50px) + env(safe-area-inset-top)) var(--margin) 0;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; pointer-events: none;
+  }
+  .masthead a { pointer-events: auto; }
+  .edition { font-size: clamp(12px, 1.15vw, 15px); letter-spacing: .07em; }
+  .stage-action { display: flex; gap: clamp(12px, 2.1vw, 31px); align-items: baseline; }
+  .stage-letter { color: var(--accent); }
+  .stage-verb { min-width: 8ch; text-align: right; }
+  .close-poem {
+    pointer-events: auto; cursor: pointer; padding: 0; width: 44px; height: 44px; margin: -12px -11px -12px 0;
+    display: grid; place-items: center; background: var(--paper); border: 0; font-size: 24px;
+  }
+  .viewport {
+    position: fixed; z-index: 2; pointer-events: none;
+    inset: calc(64px + env(safe-area-inset-top)) 0 calc(var(--rail) + env(safe-area-inset-bottom));
+  }
+  .viewport canvas { display: block; width: 100%; height: 100%; }
+  .open-poem {
+    position: absolute; pointer-events: auto; cursor: pointer; padding: 0;
+    background: none; border: 0; touch-action: manipulation;
+    inset: 18% 25%;
+  }
+  .open-poem[data-letter-shortcut]:focus-visible { outline: none; }
+  .reel section { height: var(--beat); position: relative; }
+  .reel section:focus { outline: none; }
+  .alphabet {
+    position: fixed; z-index: 4; inset: auto var(--margin) calc(17px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(26, minmax(0, 1fr));
+    width: min(950px, calc(100% - var(--margin) * 2)); margin-inline: auto;
+    background: var(--paper);
+  }
+  .alphabet a {
+    min-height: 43px; display: grid; place-items: center; color: var(--quiet); position: relative;
+    font-size: 14px; touch-action: manipulation;
+  }
+  .alphabet a:hover, .alphabet a[aria-current] { color: var(--ink); }
+  .alphabet a[aria-current]::after {
+    position: absolute; content: ""; inset: auto auto 5px;
+    width: 13px; height: 2px; background: var(--accent);
+  }
+  .fallback {
+    display: grid; position: fixed; inset: 0; place-items: center;
+    font-weight: bold; font-size: min(75dvw, 68svh); pointer-events: none;
+  }
+  .entry, .reading { position: fixed; inset: 0; background: var(--paper); }
+  .entry {
+    display: grid; overflow: auto; overscroll-behavior: contain; z-index: 6;
+    padding: env(safe-area-inset-top) var(--margin) env(safe-area-inset-bottom);
+    clip-path: inset(0); transition: clip-path 780ms cubic-bezier(.72,0,.24,1), visibility 0s;
+  }
+  body:not([data-view="entry"]) .entry {
+    clip-path: inset(0 0 100% 0); visibility: hidden;
+    transition: clip-path 780ms cubic-bezier(.72,0,.24,1), visibility 0s 780ms;
+  }
+  .entry-layout {
+    align-self: center; width: min(1080px, 100%); margin-inline: auto;
+    display: grid; grid-template-columns: 1.35fr 1fr; align-items: end;
+    gap: clamp(28px, 6vw, 100px);
+    padding: clamp(45px, 9vh, 102px) 0;
+  }
+  .entry-issue { color: var(--accent); margin: 0 0 clamp(15px, 3.3vh, 32px); }
+  .entry h1 {
+    margin: 0; font-weight: 400; font-size: clamp(75px, 10.9vw, 164px);
+    letter-spacing: -.083em; line-height: .80;
+  }
+  .entry h1 span { display: block; }
+  .entry-main { font-size: clamp(15px, 1.2vw, 18px); line-height: 1.58; max-width: 35ch; }
+  .entry-main p { margin: 0 0 17px; }
+  .entry-main p + p { color: var(--quiet); }
+  .enter {
+    background: var(--paper); border: 1px solid var(--ink); min-height: 48px; text-align: left;
+    padding: 10px 15px; display: inline-flex; align-items: center; gap: 35px; margin-top: 10px;
+    cursor: pointer; transition: color 180ms, background-color 180ms;
+  }
+  .enter:hover { background: var(--ink); color: var(--paper); }
+  .reading {
+    z-index: 3; visibility: hidden; clip-path: inset(100% 0 0 0);
+    transition: clip-path 660ms cubic-bezier(.75,0,.19,1), visibility 0s 660ms;
+  }
+  body[data-view="reading"] .reading { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
+  .poem-frame {
+    position: absolute; inset: calc(72px + env(safe-area-inset-top)) 0 calc(var(--rail) + env(safe-area-inset-bottom));
+    transform: translateY(36px); transition: transform 660ms cubic-bezier(.75,0,.19,1);
+  }
+  body[data-view="reading"] .poem-frame { transform: translateY(0); }
+  .poem-page {
+    position: absolute; inset: 0; display: grid; align-items: center; overflow: auto;
+    overscroll-behavior: contain; background: var(--paper);
+  }
+  .poem-ink {
+    width: min(910px, calc(100% - var(--margin) * 2)); margin-inline: auto;
+    padding-block: 22px 45px;
+  }
+  .poem-ink h2 {
+    margin: 0 0 clamp(22px, 5vh, 52px); font-size: clamp(13px, 1.25vw, 17px);
+    font-weight: 400; color: var(--accent);
+  }
+  .poem-ink p {
+    margin: 0; font-size: clamp(20px, 3.3vw, 49px); line-height: 1.24; letter-spacing: -.053em;
+  }
+  .poem-line { display: block; }
+  [hidden] { display: none; }
+  @media (max-width: 680px) {
+    :root { --rail: 112px; }
+    .alphabet { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+    .alphabet a { min-height: 40px; font-size: 13px; }
+    .alphabet a[aria-current]::after { width: 11px; }
+    .masthead { font-size: 12px; }
+    .stage-action { gap: 8px; }
+    .stage-verb { min-width: 7.5ch; }
+    .entry-layout { display: block; }
+    .entry h1 { font-size: clamp(72px, 16.8vw, 106px); }
+    .entry-main { margin-top: clamp(35px, 7vh, 65px); }
+    .poem-ink { padding-bottom: 22px; }
+    .poem-ink p { font-size: clamp(17px, 4.75vw, 24px); }
+  }
+  @media (max-height: 500px) and (min-width: 681px) {
+    :root { --rail: 52px; }
+    .alphabet { bottom: 4px; }
+    .masthead { padding-top: 15px; }
+    .viewport { top: 36px; }
+    .poem-frame { top: 43px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .entry, body:not([data-view="entry"]) .entry, .reading, .poem-frame, .enter { transition: none; }
+  }
+</style>
+</head>
+<body data-view="entry">
+<header class="masthead" inert>
+  <a class="edition" href="#intro">03 / ACTING TYPE</a>
+  <div class="stage-action" id="stage-action" aria-hidden="true"><span class="stage-letter" id="letter">A</span><span class="stage-verb" id="verb">Assemble</span></div>
+  <button class="close-poem" id="close-poem" type="button" aria-label="Close poem" hidden>×</button>
+</header>
+<div class="viewport">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <button class="open-poem" id="open-poem" type="button" aria-label="Read the poem for A, Assemble" aria-controls="reading" aria-expanded="false" inert></button>
+</div>
+<div class="fallback" id="fallback" aria-hidden="true">A</div>
+<main class="reel" aria-label="Acting Type, an alphabet of actions" inert></main>
+<section id="reading" class="reading" aria-label="Poem" inert>
+  <div class="poem-frame" id="poem-frame"></div>
+</section>
+<nav class="alphabet" aria-label="Choose a letter" inert></nav>
+<section class="entry" id="intro" aria-labelledby="entry-title">
+  <div class="entry-layout">
+    <div>
+      <p class="entry-issue">ISSUE 03</p>
+      <h1 id="entry-title"><span>Acting</span> <span>Type</span></h1>
+    </div>
+    <div class="entry-main">
+      <p>26 letters, 26 animations, 26 short poems.</p>
+      <p>Scroll or press A–Z to switch letters. Move your cursor to tilt the type. Click to read the poem.</p>
+      <button class="enter" id="enter" type="button">Enter A–Z <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+</section>
+<script>
+"use strict";
+
+const TAU = Math.PI * 2;
+const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, t) => {
+  const x = clamp((t - a) / (b - a));
+  return x * x * (3 - 2 * x);
+};
+const beat = (t, attack = .09, peak = .35, release = .61, end = .91) =>
+  smooth(attack, peak, t) * (1 - smooth(release, end, t));
+const turn = (o, x, y, angle) => {
+  const s = Math.sin(angle), c = Math.cos(angle);
+  o.x = x * c - y * s;
+  o.y = x * s + y * c;
+  o.angle = angle;
+};
+
+// Every mark is a printed instance of the current letter. These gestures move the marks in place.
+const alphabet = [
+  ['Assemble', 4920, (p, t, o) => {
+    const a = beat(t - .12 * p.v, .06, .27, .39, .80);
+    const fan = (p.seed - .5) * .76;
+    o.x = p.x * (1 + .39 * a) + fan * a;
+    o.y = p.y + (.55 * (p.v - .52) + p.noise * .19) * a;
+    o.angle = p.noise * a * .8;
+    o.size = 1 - a * .35;
+  }],
+  ['Bend', 4400, (p, t, o) => {
+    const a = Math.sin(TAU * (t - .06)) * beat(t, .02, .19, .74, .98);
+    const bend = p.y * p.y * a * 1.47;
+    o.x += bend;
+    o.y += p.x * p.y * a * -.64;
+    o.angle = -p.y * a * .78;
+  }],
+  ['Compress', 4590, (p, t, o) => {
+    const a = beat(t, .09, .38, .58, .83);
+    o.x *= 1 - .83 * a;
+    o.y *= 1 + .24 * a;
+    o.size = 1 - .22 * a;
+  }],
+  ['Drift', 5500, (p, t, o) => {
+    const a = beat(t, .03, .24, .72, .98);
+    const theta = TAU * (t * .72 + .2 * p.v);
+    o.x += a * (.28 * Math.sin(theta) + .17);
+    o.y -= a * (.18 * Math.cos(theta) + .08);
+    o.angle = a * .35 * Math.sin(theta + p.u);
+  }],
+  ['Erase', 4800, (p, t, o) => {
+    const pass = smooth(.12, .60, t);
+    const clear = smooth(.55, .89, t);
+    const a = smooth(p.u * .64, p.u * .64 + .16, pass) * (1 - smooth(p.v * .60, p.v * .60 + .26, clear));
+    const edge = Math.sin(Math.PI * a);
+    o.x += (.17 + p.noise * .19) * edge;
+    o.y -= (.21 + p.seed * .16) * edge;
+    o.size = 1 - a * .93;
+    o.angle = p.noise * edge;
+  }],
+  ['Fold', 5000, (p, t, o) => {
+    if (p.y < -.03) return;
+    const angle = beat(t, .06, .39, .59, .92) * Math.PI * .98;
+    const y = p.y + .03;
+    o.y = Math.cos(angle) * y - .03;
+    o.x += Math.sin(angle) * y * .39;
+    o.size = 1 + Math.sin(angle) * .46 * y;
+    o.angle = .26 * Math.sin(angle);
+  }],
+  ['Gather', 4770, (p, t, o) => {
+    const a = beat(t - p.u * .1, .03, .29, .51, .86);
+    const x = p.x - .18;
+    const y = p.y - .17;
+    turn(o, x * (1 - .74 * a), y * (1 - .74 * a), .8 * a);
+    o.x += .18;
+    o.y += .17;
+    o.size = 1 - .25 * a;
+  }],
+  ['Hang', 5300, (p, t, o) => {
+    const y = p.y + .49;
+    const a = beat(t, .04, .19, .69, .98);
+    const sway = Math.sin(TAU * (t * 1.14 - .31 * y)) * .49 * a;
+    turn(o, p.x, y * (1 + .15 * a), sway);
+    o.y -= .49;
+  }],
+  ['Invert', 4930, (p, t, o) => {
+    const angle = TAU * smooth(.13 + .09 * p.u, .88 + .08 * p.u, t);
+    o.y *= Math.cos(angle);
+    o.x += p.y * Math.sin(angle) * .43;
+    o.size = 1 + .30 * Math.sin(angle) * p.y;
+    o.angle = .40 * Math.sin(angle);
+  }],
+  ['Jump', 3650, (p, t, o) => {
+    const wind = beat(t, .04, .22, .23, .32);
+    const air = Math.sin(Math.PI * clamp((t - .28) / .49));
+    const land = beat(t, .76, .80, .82, .94);
+    o.y -= .44 * Math.pow(air, .82);
+    o.y += (.55 - p.y) * (.28 * wind + .17 * land);
+    o.x *= 1 + wind * .14 + land * .17 - air * .1;
+    o.angle = .13 * air;
+  }],
+  ['Kick', 4100, (p, t, o) => {
+    if (p.x < -.085) return;
+    const a = beat(t + .08 * p.u, .14, .36, .44, .71);
+    const b = beat(t, .69, .77, .79, .94);
+    o.x += (.18 + .34 * p.u) * (a - .18 * b);
+    o.y += (.09 + .21 * p.v) * (a - .22 * b);
+    o.angle = a * .49;
+  }],
+  ['Lean', 4900, (p, t, o) => {
+    const a = beat(t, .07, .36, .64, .93);
+    turn(o, p.x + .30, p.y - .47, a * .54);
+    o.x -= .30;
+    o.y += .47;
+  }],
+  ['Multiply', 5000, (p, t, o) => {
+    const a = beat(t - .024 * p.copy, .05, .37, .65, .91);
+    const pocket = p.copy - 1;
+    o.x = p.x * (1 - a * .55) + a * pocket * .575;
+    o.y = p.y * (1 - a * .55) + a * Math.abs(pocket) * .055;
+    o.size = (1 - .50 * a) * (p.copy === 1 ? 1 : smooth(.015, .35, a));
+  }, 3],
+  ['Nudge', 4180, (p, t, o) => {
+    const group = (p.row + 40) % 4;
+    const a = beat(t - group * .075, .045, .21, .36, .66);
+    o.x += a * (group % 2 ? -.26 : .27);
+    o.y += a * (group % 2 ? .035 : -.035);
+    o.angle = a * (group % 2 ? -.14 : .14);
+  }],
+  ['Orbit', 5130, (p, t, o) => {
+    const phase = smooth(.08, .91, t);
+    const a = beat(t, .03, .29, .62, .95);
+    const rot = TAU * phase * (p.row % 2 ? -1 : 1);
+    turn(o, p.x * (1 + .30 * a), p.y * (1 + .20 * a), rot);
+    o.angle = rot;
+  }],
+  ['Press', 4690, (p, t, o) => {
+    const head = smooth(.10, .46, t) * (1 - smooth(.59, .90, t));
+    const y = .50 - p.y;
+    const a = smooth(p.v * .43, p.v * .43 + .33, head);
+    o.y = .50 - y * (1 - a * .69);
+    o.x *= 1 + a * .40;
+    o.angle = -p.noise * .28 * a;
+  }],
+  ['Quiver', 4270, (p, t, o) => {
+    const a = beat(t, .08, .32, .61, .91);
+    o.x += Math.sin(t * 39 * TAU + p.row * .68) * a * (.032 + p.seed * .060);
+    o.y += Math.cos(t * 23 * TAU + p.col * .42) * a * .042;
+    o.angle = Math.sin(t * 35 * TAU + p.noise) * a * .45;
+  }],
+  ['Rotate', 4950, (p, t, o) => {
+    const a = smooth(.11, .89, t);
+    const lift = Math.sin(Math.PI * a);
+    turn(o, p.x, p.y, -a * TAU);
+    o.x += .18 * lift;
+    o.size = 1 + .26 * lift;
+  }],
+  ['Stretch', 4860, (p, t, o) => {
+    const a = beat(t, .06, .38, .57, .94);
+    o.y *= 1 + .48 * a;
+    o.x += .14 * Math.sin(p.y * Math.PI) * a;
+    o.angle = a * p.y * .22;
+  }],
+  ['Twist', 5350, (p, t, o) => {
+    const a = beat(t, .09, .35, .56, .93);
+    const theta = a * Math.PI * (p.v - .20) * 1.62;
+    o.x = p.x * Math.cos(theta);
+    o.y += p.x * Math.sin(theta) * .31;
+    o.size = 1 - p.x * Math.sin(theta) * .52;
+    o.angle = Math.sin(theta) * .64;
+  }],
+  ['Unravel', 5650, (p, t, o) => {
+    const pass = smooth(.08, .49, t);
+    const returnHome = 1 - smooth(.62, .96, t);
+    const a = smooth(p.u * .40, p.u * .40 + .38, pass) * returnHome;
+    const x = (p.rank - .5) * 1.67;
+    o.x = mix(p.x, x, a);
+    o.y = mix(p.y, Math.sin(x * 6 - t * 6) * .16 + (p.v - .5) * .13, a);
+    o.angle = Math.cos(x * 6 - t * 6) * .62 * a;
+    o.size = 1 - .22 * a;
+  }],
+  ['Veer', 4650, (p, t, o) => {
+    const a = beat(t - p.v * .10, .08, .31, .41, .70);
+    const b = beat(t - (1 - p.v) * .06, .51, .66, .71, .92);
+    o.x += .38 * a - .37 * b;
+    o.y -= .14 * a + .18 * b;
+    o.angle = a * .29 - b * .38;
+  }],
+  ['Widen', 5060, (p, t, o) => {
+    const a = beat(t - .055 * p.v, .05, .31, .61, .91);
+    o.x *= 1 + .67 * a;
+    o.x += Math.sign(p.x) * .095 * a;
+    o.y += .14 * a * (1 - p.v) * Math.sin(p.x * 3);
+    o.angle = Math.sign(p.x) * -.24 * a;
+  }],
+  ['Cross', 4530, (p, t, o) => {
+    const diagonal = p.x * p.y < 0 ? -1 : 1;
+    const a = beat(t, .09, .33, .58, .93);
+    turn(o, p.x, p.y, diagonal * a * .84);
+    o.x += .14 * diagonal * a;
+  }],
+  ['Yield', 4840, (p, t, o) => {
+    const a = beat(t - .11 * p.v, .04, .29, .62, .86);
+    const weight = Math.pow(1 - p.v, 1.48);
+    o.y += .39 * a * weight;
+    o.x -= .21 * a * weight;
+    o.angle = -.48 * a * weight;
+  }],
+  ['Zigzag', 4320, (p, t, o) => {
+    const a = beat(t, .035, .26, .66, .97);
+    const phase = (p.v * 4 + t * 2.25) % 1;
+    const zig = 1 - 4 * Math.abs(phase - .5);
+    o.x += zig * .26 * a;
+    o.angle = (phase > .5 ? -.25 : .25) * a;
+  }],
+].map(([verb, duration, gesture, copies = 1], index) => ({
+  letter: String.fromCharCode(65 + index), index, verb, duration, gesture, copies,
+}));
+
+const poems = [
+  ['One A won’t make a roof.', 'Set another beside it.', 'Keep going until there’s shade.'],
+  ['The spine gives a little.', 'The book stays open', 'where your hand was.'],
+  ['The drawer won’t shut.', 'I press with both palms.', 'A whole winter fits.'],
+  ['At dawn the rope is loose.', 'The boat drifts past the house', 'before anyone opens the door.'],
+  ['I rubbed out your number.', 'Under the lamp', 'I could still see where it was.'],
+  ['Fold the letter twice.', 'The first line touches the last', 'before anyone reads it.'],
+  ['We find the fallen type', 'by the light under the door.', 'The smallest pieces come last.'],
+  ['The coat keeps the shape', 'of one shoulder.', 'All night the hook holds it.'],
+  ['Turn the glass over.', 'What was left in it', 'is on the table now.'],
+  ['Two feet leave the curb.', 'For a second the puddle', 'holds the whole sky.'],
+  ['You kick the doorstop loose.', 'The door swings on', 'as if it had somewhere to go.'],
+  ['The ladder leans on the wall.', 'I climb one rung.', 'The wall takes a little more.'],
+  ['I made a copy for you.', 'Then one for the kitchen', 'and one for whoever comes next.'],
+  ['Move your cup a little.', 'There’s room for mine now.'],
+  ['The dog goes round the chair', 'three times before it lies down.', 'The chair never moves.'],
+  ['My thumb leaves a hollow', 'in the bread dough.', 'I wait to see it rise.'],
+  ['The spoon trembles', 'at the edge of its saucer', 'when the train goes by.'],
+  ['I turn the pots on the sill.', 'By Sunday the stems', 'have found the window again.'],
+  ['The sleeves are too short.', 'I pull on them anyway.', 'The wet wool gives.'],
+  ['I twist the wet towel.', 'Water runs from both ends', 'into the same sink.'],
+  ['A thread slips from my cuff.', 'By the time the bus comes', 'it’s wound around my hand.'],
+  ['We were going straight home.', 'Then smoke from the bakery', 'crossed the road.'],
+  ['We move the tables apart.', 'A chair fits in the gap.', 'Someone stays for dinner.'],
+  ['Two paths meet in the grass.', 'One is worn to dirt.', 'I take the other.'],
+  ['The gate gives at last.', 'A branch on the other side', 'had been holding it shut.'],
+  ['Too steep to walk straight.', 'We turn at every stone.', 'From the top our tracks stitch', 'the hill together.'],
+];
+
+const stage = document.getElementById('stage');
+const fallback = document.getElementById('fallback');
+const reel = document.querySelector('.reel');
+const rail = document.querySelector('.alphabet');
+const masthead = document.querySelector('.masthead');
+const letterLabel = document.getElementById('letter');
+const verbLabel = document.getElementById('verb');
+const stageAction = document.getElementById('stage-action');
+const entry = document.getElementById('intro');
+const enter = document.getElementById('enter');
+const opener = document.getElementById('open-poem');
+const closer = document.getElementById('close-poem');
+const reading = document.getElementById('reading');
+const poemFrame = document.getElementById('poem-frame');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const context = stage.getContext('2d');
+const chapters = [];
+const links = [];
+
+for (const {letter, verb} of alphabet) {
+  const chapter = document.createElement('section');
+  const heading = document.createElement('h2');
+  chapter.id = letter;
+  chapter.tabIndex = -1;
+  chapter.setAttribute('aria-labelledby', 'action-' + letter);
+  heading.id = 'action-' + letter;
+  heading.className = 'sr-only';
+  heading.textContent = letter + ' · ' + verb;
+  chapter.append(heading);
+  reel.append(chapter);
+  chapters.push(chapter);
+
+  const link = document.createElement('a');
+  link.href = '#' + letter;
+  link.textContent = letter;
+  link.setAttribute('aria-label', letter + ', ' + verb);
+  rail.append(link);
+  links.push(link);
+}
+
+const GRID = 34;
+const TILE = 128;
+const colors = ['#96876d', '#795f36', '#4b320c'];
+
+function makeLetterforms() {
+  const mask = document.createElement('canvas');
+  const side = 544;
+  mask.width = mask.height = side;
+  const pen = mask.getContext('2d', {willReadFrequently: true});
+  pen.font = 'bold 438px "Courier New", Courier, monospace';
+  const cap = pen.measureText('H').actualBoundingBoxAscent || 242;
+  const step = cap / GRID;
+  const origin = side / 2;
+
+  for (const scene of alphabet) {
+    pen.clearRect(0, 0, side, side);
+    const face = pen.measureText(scene.letter);
+    const x = origin + (face.actualBoundingBoxLeft - face.actualBoundingBoxRight) / 2;
+    const y = origin + (face.actualBoundingBoxAscent - face.actualBoundingBoxDescent) / 2;
+    pen.fillText(scene.letter, x, y);
+    const {data} = pen.getImageData(0, 0, side, side);
+    const points = [];
+    for (let row = -20; row <= 20; row++) {
+      for (let col = -23; col <= 23; col++) {
+        const px = Math.round(origin + col * step);
+        const py = Math.round(origin + row * step);
+        if (data[(py * side + px) * 4 + 3] < 140) continue;
+        const seed = (Math.sin(col * 71.3 + row * 31.7) * 14373.413) % 1;
+        const x = col / GRID;
+        const y = row / GRID;
+        points.push({x, y, u: clamp(x + .5), v: clamp(y + .5), row, col, seed: Math.abs(seed), noise: seed});
+      }
+    }
+
+    // Reading across the case gives Unravel an ordered ribbon.
+    const columnOrder = [...points].sort((a,b) => a.col - b.col || a.row - b.row);
+    columnOrder.forEach((point, i) => { point.rank = i / Math.max(1, points.length - 1); });
+    scene.points = scene.copies === 1 ? points : points.flatMap(p =>
+      Array.from({length: scene.copies}, (_,copy) => ({...p, copy})));
+  }
+}
+
+function makeInkSheet() {
+  const sheet = document.createElement('canvas');
+  sheet.width = TILE * colors.length;
+  sheet.height = TILE * alphabet.length;
+  const pen = sheet.getContext('2d');
+  pen.font = 'bold 149px "Courier New", Courier, monospace';
+  for (const {index, letter} of alphabet) {
+    const m = pen.measureText(letter);
+    const centerX = (TILE + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+    const centerY = (TILE + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    colors.forEach((color, shade) => {
+      pen.fillStyle = color;
+      pen.fillText(letter, shade * TILE + centerX, index * TILE + centerY);
+    });
+  }
+  return sheet;
+}
+
+const blankMark = () => ({x: 0, y: 0, angle: 0, size: 1, letter: 0, shade: 0});
+let inkSheet;
+let fromPose;
+let toPose;
+let output;
+let markCount = 0;
+if (context) {
+  makeLetterforms();
+  inkSheet = makeInkSheet();
+  const capacity = Math.max(...alphabet.map(scene => scene.points.length));
+  fromPose = Array.from({length: capacity}, blankMark);
+  toPose = Array.from({length: capacity}, blankMark);
+  output = Array.from({length: capacity}, blankMark);
+  fallback.hidden = true;
+}
+
+const epoch = performance.now();
+let current = -1;
+let step = 1;
+let width = 1;
+let height = 1;
+let ratio = 1;
+let scroll = 0;
+let request = 0;
+let jump = null;
+let view = 'entry';
+let viewChangedAt = performance.now();
+let stageLeft = 0;
+let stageTop = 0;
+let hitArea = '';
+const tilt = {x: 0, y: 0, targetX: 0, targetY: 0, stamp: 0};
+
+function setChapter(index) {
+  if (index === current) return;
+  links[current]?.removeAttribute('aria-current');
+  current = index;
+  const {letter, verb} = alphabet[index];
+  links[index].setAttribute('aria-current', 'location');
+  letterLabel.textContent = fallback.textContent = letter;
+  verbLabel.textContent = verb;
+  stage.dataset.letter = letter;
+  opener.setAttribute('aria-label', 'Read the poem for ' + letter + ', ' + verb);
+}
+
+function measure() {
+  step = chapters[0].offsetHeight || 1;
+  hitArea = '';
+  if (context) {
+    const bounds = stage.getBoundingClientRect();
+    stageLeft = bounds.left;
+    stageTop = bounds.top;
+    width = Math.max(1, bounds.width);
+    height = Math.max(1, bounds.height);
+    ratio = Math.min(devicePixelRatio || 1, 2);
+    stage.width = Math.round(width * ratio);
+    stage.height = Math.round(height * ratio);
+  }
+  scrolled();
+}
+
+function pose(index, now, buffer) {
+  const scene = alphabet[index];
+  const phase = reduced.matches ? 0 : ((now - epoch + index * 813) % scene.duration) / scene.duration;
+  for (let i = 0; i < scene.points.length; i++) {
+    const p = scene.points[i];
+    const mark = buffer[i];
+    mark.x = p.x;
+    mark.y = p.y;
+    mark.angle = 0;
+    mark.size = 1;
+    mark.letter = index;
+    scene.gesture(p, phase, mark);
+    const travel = Math.abs(mark.x - p.x) + Math.abs(mark.y - p.y) +
+      Math.abs(mark.size - 1) * .15 + Math.abs(Math.sin(mark.angle)) * .07;
+    mark.shade = travel > .052 ? 2 : travel > .012 ? 1 : 0;
+  }
+  return scene.points.length;
+}
+
+function morph(a, aCount, b, bCount, progress) {
+  if (progress <= 0 || progress >= 1) {
+    const face = progress <= 0 ? a : b;
+    const count = progress <= 0 ? aCount : bCount;
+    for (let i = 0; i < count; i++) Object.assign(output[i], face[i]);
+    return count;
+  }
+
+  const count = Math.max(aCount, bCount);
+  const arc = Math.sin(Math.PI * progress);
+  for (let i = 0; i < count; i++) {
+    const start = a[Math.floor(i * aCount / count)];
+    const end = b[Math.floor(i * bCount / count)];
+    const mark = output[i];
+    mark.x = mix(start.x, end.x, progress) + arc * Math.sin(i * .127) * .085;
+    mark.y = mix(start.y, end.y, progress) - arc * (.10 + Math.cos(i * .074) * .058);
+    mark.angle = mix(start.angle, end.angle, progress) + arc * Math.sin(i * .08) * .5;
+    const change = .34 + .32 * i / count;
+    const pinch = 1 - .68 * (1 - smooth(0, .10, Math.abs(progress - change)));
+    mark.size = mix(start.size, end.size, progress) * (1 - .26 * arc) * pinch;
+    mark.letter = progress < change ? start.letter : end.letter;
+    mark.shade = 2;
+  }
+  return count;
+}
+
+function resetTilt() {
+  tilt.targetX = tilt.targetY = 0;
+}
+
+function aimTilt(event) {
+  if (view !== 'stage' || reduced.matches || event.pointerType === 'touch') return;
+  const x = event.clientX - stageLeft;
+  const y = event.clientY - stageTop;
+  if (x < 0 || x > width || y < 0 || y > height) {
+    resetTilt();
+    return;
+  }
+  tilt.targetX = clamp((x - width * .5) / (width * .36), -1, 1);
+  tilt.targetY = clamp((y - height * .485) / (height * .44), -1, 1);
+}
+
+function easeTilt(now) {
+  const elapsed = clamp(now - tilt.stamp, 0, 40);
+  tilt.stamp = now;
+  if (reduced.matches) {
+    tilt.x = tilt.y = 0;
+    return;
+  }
+  const ease = 1 - Math.exp(-elapsed / 115);
+  tilt.x = mix(tilt.x, tilt.targetX, ease);
+  tilt.y = mix(tilt.y, tilt.targetY, ease);
+}
+
+function placeOpener(left, top, right, bottom) {
+  const pad = 18;
+  const area = [Math.max(0, left - pad), Math.max(0, top - pad),
+    Math.min(width, right + pad), Math.min(height, bottom + pad)].map(Math.round);
+  const key = area.join(',');
+  if (hitArea === key || area[2] <= area[0] || area[3] <= area[1]) return;
+  hitArea = key;
+  opener.style.inset = area[1] + 'px ' + (width - area[2]) + 'px ' + (height - area[3]) + 'px ' + area[0] + 'px';
+}
+
+function draw(count) {
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, stage.width, stage.height);
+  let farX = .5;
+  let farY = .5;
+  for (let i = 0; i < count; i++) {
+    const {size, x, y} = output[i];
+    if (size > .10) {
+      farX = Math.max(farX, Math.abs(x));
+      farY = Math.max(farY, Math.abs(y));
+    }
+  }
+  const unit = Math.min(width * .69, height * .74, 680, width * .445 / farX, height * .43 / farY);
+  const point = unit / GRID * 1.26;
+  const cx = width / 2 + tilt.x * Math.min(31, width * .04);
+  const cy = height * .485 + tilt.y * Math.min(22, height * .035);
+  const pitch = tilt.y * .46;
+  const yaw = tilt.x * -.52;
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  const vertical = sinPitch * sinYaw;
+  const depthX = -cosPitch * sinYaw;
+  const depthY = sinPitch;
+  const distance = 2.18;
+  let left = width, top = height, right = 0, bottom = 0;
+  for (let i = 0; i < count; i++) {
+    const {x, y, angle, size, letter, shade} = output[i];
+    const span = point * size;
+    if (span < .65) continue;
+    const planeX = x * cosYaw;
+    const planeY = y * cosPitch + x * vertical;
+    const depth = x * depthX + y * depthY;
+    const scale = distance / (distance - depth);
+    const px = cx + planeX * scale * unit;
+    const py = cy + planeY * scale * unit;
+    // The local tangent projects each small letter along the same tilted plane.
+    const slope = scale * scale / distance;
+    const xx = cosYaw * scale + planeX * slope * depthX;
+    const xy = planeX * slope * depthY;
+    const yx = vertical * scale + planeY * slope * depthX;
+    const yy = cosPitch * scale + planeY * slope * depthY;
+    const cos = Math.cos(angle) * ratio;
+    const sin = Math.sin(angle) * ratio;
+    context.setTransform(
+      xx * cos + xy * sin, yx * cos + yy * sin,
+      xy * cos - xx * sin, yy * cos - yx * sin, px * ratio, py * ratio,
+    );
+    const tone = depth > .14 ? Math.max(1, shade) : shade;
+    context.drawImage(inkSheet, tone * TILE, letter * TILE, TILE, TILE, -span / 2, -span / 2, span, span);
+    left = Math.min(left, px - span / 2);
+    right = Math.max(right, px + span / 2);
+    top = Math.min(top, py - span / 2);
+    bottom = Math.max(bottom, py + span / 2);
+  }
+  if (view === 'stage') placeOpener(left, top, right, bottom);
+}
+
+function render(now) {
+  request = 0;
+  const cursor = clamp(scroll / step, 0, alphabet.length - 1);
+  const nearest = Math.round(cursor);
+  setChapter(nearest);
+  if (!context || (view !== 'stage' && (reduced.matches || now - viewChangedAt > 800))) return;
+
+  if (jump && !reduced.matches && now < jump.start + 820) {
+    const count = pose(nearest, now, toPose);
+    const progress = smooth(0, 1, (now - jump.start) / 820);
+    markCount = morph(jump.marks, jump.marks.length, toPose, count, progress);
+  } else {
+    jump = null;
+    const start = reduced.matches ? nearest : Math.floor(cursor);
+    const end = Math.min(start + 1, alphabet.length - 1);
+    const progress = reduced.matches ? 0 : smooth(.25, .75, cursor - start);
+    const aCount = pose(start, now, fromPose);
+    const bCount = progress > 0 ? pose(end, now, toPose) : 0;
+    markCount = morph(fromPose, aCount, toPose, bCount, progress);
+  }
+
+  easeTilt(now);
+  draw(markCount);
+  if (!reduced.matches) requestRender();
+}
+
+function requestRender() {
+  if (!request) request = requestAnimationFrame(render);
+}
+
+function scrolled() {
+  scroll = window.scrollY;
+  if (jump && Math.abs(scroll - jump.destination) > 3) jump = null;
+  requestRender();
+}
+
+function setView(next) {
+  if (next !== view) viewChangedAt = performance.now();
+  view = next;
+  const inEntry = view === 'entry';
+  const inReading = view === 'reading';
+  document.body.dataset.view = view;
+  document.documentElement.classList.toggle('stage-locked', view !== 'stage');
+  entry.inert = !inEntry;
+  masthead.inert = rail.inert = inEntry;
+  reel.inert = view !== 'stage';
+  opener.inert = view !== 'stage';
+  opener.setAttribute('aria-expanded', String(inReading));
+  reading.inert = !inReading;
+  closer.hidden = !inReading;
+  stageAction.hidden = inReading;
+  if (view !== 'stage') resetTilt();
+  requestRender();
+}
+
+function showPoem(index, direction = 0) {
+  const previous = poemFrame.lastElementChild;
+  const {letter, verb} = alphabet[index];
+  if (previous?.dataset.letter === letter) return;
+
+  const page = document.createElement('article');
+  const ink = document.createElement('div');
+  const heading = document.createElement('h2');
+  const text = document.createElement('p');
+  page.className = 'poem-page';
+  page.dataset.letter = letter;
+  ink.className = 'poem-ink';
+  heading.textContent = letter + ' / ' + verb;
+  for (const line of poems[index]) {
+    const row = document.createElement('span');
+    row.className = 'poem-line';
+    row.textContent = line;
+    text.append(row, '\n');
+  }
+  ink.append(heading, text);
+  page.append(ink);
+
+  if (!previous || !direction || reduced.matches) {
+    poemFrame.replaceChildren(page);
+    return;
+  }
+
+  previous.inert = true;
+  for (const animation of previous.getAnimations({subtree: true})) animation.cancel();
+  poemFrame.replaceChildren(previous, page);
+  const ease = { duration: 530, easing: 'cubic-bezier(.66,0,.27,1)', fill: 'backwards' };
+  const edge = direction > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+  const turn = page.animate([{clipPath: edge}, {clipPath: 'inset(0)'}], ease);
+  ink.animate([{transform: 'translateX(' + direction * 32 + 'px)'}, {transform: 'translateX(0)'}], ease);
+  turn.finished.then(() => previous.remove(), () => previous.remove());
+}
+
+function trackLocation(hash, replace = false) {
+  if (location.hash === hash) return;
+  if (replace) history.replaceState(null, '', hash);
+  else history.pushState(null, '', hash);
+}
+
+function goTo(index, addHistory = true) {
+  const chapter = chapters[index];
+  if (!chapter) return;
+  if (view === 'stage' && !reduced.matches && context && markCount && index !== current) {
+    jump = {
+      marks: output.slice(0, markCount).map(mark => ({...mark})),
+      start: performance.now(),
+      destination: Math.min(chapter.offsetTop, document.documentElement.scrollHeight - innerHeight),
+    };
+  }
+  if (view === 'reading') showPoem(index, Math.sign(index - current));
+  setChapter(index);
+  if (addHistory) trackLocation('#' + chapter.id + (view === 'reading' ? '-poem' : ''));
+  window.scrollTo(0, chapter.offsetTop);
+  scrolled();
+}
+
+function openPoem() {
+  if (view !== 'stage' || current < 0) return;
+  jump = null;
+  setView('reading');
+  goTo(current);
+  closer.focus({preventScroll: true});
+}
+
+function closePoem() {
+  if (view !== 'reading') return;
+  setView('stage');
+  trackLocation('#' + alphabet[current].letter, true);
+  opener.focus({preventScroll: true});
+}
+
+function openEntry() {
+  jump = null;
+  setView('entry');
+  trackLocation('#intro');
+  enter.focus({preventScroll: true});
+}
+
+function enterAlphabet() {
+  setView('stage');
+  goTo(0);
+  opener.focus({preventScroll: true});
+}
+
+function followLink(event) {
+  const a = event.target.closest('a');
+  if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (a.hash === '#intro') openEntry();
+  else goTo(alphabet.findIndex(scene => '#' + scene.letter === a.hash));
+}
+
+function followHash() {
+  const route = /^#([A-Z])(-poem)?$/i.exec(location.hash);
+  if (!route) {
+    setView('entry');
+    return;
+  }
+  setView(route[2] ? 'reading' : 'stage');
+  goTo(route[1].toUpperCase().charCodeAt(0) - 65, false);
+}
+
+rail.addEventListener('click', followLink);
+masthead.addEventListener('click', followLink);
+enter.addEventListener('click', enterAlphabet);
+opener.addEventListener('click', openPoem);
+opener.addEventListener('blur', () => opener.removeAttribute('data-letter-shortcut'));
+closer.addEventListener('click', closePoem);
+window.addEventListener('scroll', scrolled, {passive: true});
+window.addEventListener('resize', measure, {passive: true});
+window.addEventListener('pointermove', aimTilt, {passive: true});
+document.documentElement.addEventListener('pointerleave', resetTilt);
+window.addEventListener('blur', resetTilt);
+window.addEventListener('hashchange', followHash);
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && view === 'reading') {
+    event.preventDefault();
+    closePoem();
+    return;
+  }
+  if (view === 'entry' || event.altKey || event.ctrlKey || event.metaKey) return;
+  const isLetter = /^[a-z]$/i.test(event.key);
+  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  if (!isLetter && (!direction || event.shiftKey)) return;
+  event.preventDefault();
+  if (isLetter && document.activeElement === opener) opener.dataset.letterShortcut = '';
+  const index = isLetter
+    ? event.key.toUpperCase().charCodeAt(0) - 65
+    : clamp(current + direction, 0, alphabet.length - 1);
+  if (rail.contains(document.activeElement)) links[index].focus({preventScroll: true});
+  goTo(index);
+});
+reduced.addEventListener('change', () => {
+  jump = null;
+  resetTilt();
+  for (const animation of poemFrame.getAnimations({subtree: true})) animation.cancel();
+  requestRender();
+});
+measure();
+followHash();
+</script>
+</body>
+</html>
