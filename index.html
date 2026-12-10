@@ -3,18 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fff8cf">
 <title>Verb | Issue 03</title>
 <style>
   :root {
     color-scheme: light;
-    --paper: #fff;
-    --ink: #3e301d;
-    --quiet: #766852;
-    --accent: #77531a;
+    --paper: #fff8cf;
+    --entry-paper: #ffe56b;
+    --reading-paper: #fffbe6;
+    --ink: #302600;
+    --quiet: #65520b;
+    --accent: #705500;
+    --yellow: #ffdf46;
+    --wash: #fff1a7;
+    --rule: #c7ad4a;
+    --mark-rest: #ac8600;
+    --mark-moving: #987400;
+    --mark-pressed: #6f5200;
     --mono: "Courier New", Courier, monospace;
     --margin: clamp(20px, 5vw, 80px);
-    --rail: 72px;
+    --nav-bottom: clamp(10px, 2.1vh, 20px);
+    --nav-key: 42px;
+    --rail: calc(var(--nav-bottom) + var(--nav-key) + 42px);
     --beat: 100vh;
   }
   @supports (height: 100svh) {
@@ -45,7 +55,7 @@
   .stage-verb { min-width: 8ch; text-align: right; }
   .close-poem {
     pointer-events: auto; cursor: pointer; padding: 0; width: 44px; height: 44px; margin: -12px -11px -12px 0;
-    display: grid; place-items: center; background: var(--paper); border: 0; font-size: 24px;
+    display: grid; place-items: center; background: transparent; border: 0; font-size: 24px;
   }
   .viewport {
     position: fixed; z-index: 2; pointer-events: none;
@@ -61,28 +71,42 @@
   .reel section { height: var(--beat); position: relative; }
   .reel section:focus { outline: none; }
   .alphabet {
-    position: fixed; z-index: 4; inset: auto var(--margin) calc(17px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: repeat(26, minmax(0, 1fr));
-    width: min(950px, calc(100% - var(--margin) * 2)); margin-inline: auto;
-    background: var(--paper);
+    position: fixed; z-index: 4; inset: auto var(--margin) calc(var(--nav-bottom) + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 9fr) minmax(0, 8fr);
+    gap: clamp(10px, 2vw, 28px);
+    width: min(1060px, calc(100% - var(--margin) * 2)); margin-inline: auto;
+  }
+  .act {
+    min-width: 0; border: 1px solid var(--rule); background: var(--reading-paper);
+  }
+  .act-title {
+    margin: 0; padding: 4px 10px; background: var(--wash); color: var(--quiet);
+    border-bottom: 1px solid var(--rule); font-size: 11px; letter-spacing: .12em;
+  }
+  .act:has(a[aria-current]) .act-title { background: var(--yellow); color: var(--ink); }
+  .act-letters {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   }
   .alphabet a {
-    min-height: 43px; display: grid; place-items: center; color: var(--quiet); position: relative;
+    min-height: var(--nav-key); display: grid; place-items: center; color: var(--quiet);
     font-size: 14px; touch-action: manipulation;
   }
-  .alphabet a:hover, .alphabet a[aria-current] { color: var(--ink); }
-  .alphabet a[aria-current]::after {
-    position: absolute; content: ""; inset: auto auto 5px;
-    width: 13px; height: 2px; background: var(--accent);
+  .alphabet a + a { border-inline-start: 1px solid var(--rule); }
+  .alphabet a:focus-visible { outline-offset: -3px; z-index: 1; }
+  .alphabet a:hover { background: var(--wash); color: var(--ink); }
+  .alphabet a[aria-current] {
+    background: var(--yellow); color: var(--ink); font-weight: 700;
+    box-shadow: inset 0 -2px var(--accent);
   }
   .fallback {
     display: grid; position: fixed; inset: 0; place-items: center;
     font-weight: bold; font-size: min(75dvw, 68svh); pointer-events: none;
   }
-  .entry, .reading { position: fixed; inset: 0; background: var(--paper); }
+  .entry, .reading { position: fixed; inset: 0; }
   .entry {
     display: grid; overflow: auto; overscroll-behavior: contain; z-index: 6;
     padding: env(safe-area-inset-top) var(--margin) env(safe-area-inset-bottom);
+    background: var(--entry-paper);
     clip-path: inset(0); transition: clip-path 780ms cubic-bezier(.72,0,.24,1), visibility 0s;
   }
   body:not([data-view="entry"]) .entry {
@@ -104,13 +128,14 @@
   .entry-main p { margin: 0 0 17px; }
   .entry-main p + p { color: var(--quiet); }
   .enter {
-    background: var(--paper); border: 1px solid var(--ink); min-height: 48px; text-align: left;
+    background: transparent; border: 1px solid var(--ink); min-height: 48px; text-align: left;
     padding: 10px 15px; display: inline-flex; align-items: center; gap: 35px; margin-top: 10px;
     cursor: pointer; transition: color 180ms, background-color 180ms;
   }
-  .enter:hover { background: var(--ink); color: var(--paper); }
+  .enter:hover { background: var(--ink); color: var(--entry-paper); }
   .reading {
     z-index: 3; visibility: hidden; clip-path: inset(100% 0 0 0);
+    background: var(--reading-paper);
     transition: clip-path 660ms cubic-bezier(.75,0,.19,1), visibility 0s 660ms;
   }
   body[data-view="reading"] .reading { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
@@ -121,7 +146,7 @@
   body[data-view="reading"] .poem-frame { transform: translateY(0); }
   .poem-page {
     position: absolute; inset: 0; display: grid; align-items: center; overflow: auto;
-    overscroll-behavior: contain; background: var(--paper);
+    overscroll-behavior: contain; background: var(--reading-paper);
   }
   .poem-ink {
     width: min(910px, calc(100% - var(--margin) * 2)); margin-inline: auto;
@@ -136,11 +161,17 @@
   }
   .poem-line { display: block; }
   [hidden] { display: none; }
+  @media (max-width: 760px) {
+    :root { --nav-bottom: 10px; --nav-key: 36px; --rail: calc(var(--nav-bottom) + 3 * var(--nav-key) + 26px); }
+    .alphabet { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .act { display: grid; grid-template-columns: 53px minmax(0, 1fr); }
+    .act-title {
+      display: grid; place-items: center; border-bottom: 0; border-inline-end: 1px solid var(--rule);
+      padding: 0; font-size: 10px; letter-spacing: .03em;
+    }
+    .alphabet a { font-size: 13px; }
+  }
   @media (max-width: 680px) {
-    :root { --rail: 112px; }
-    .alphabet { grid-template-columns: repeat(13, minmax(0, 1fr)); }
-    .alphabet a { min-height: 40px; font-size: 13px; }
-    .alphabet a[aria-current]::after { width: 11px; }
     .masthead { font-size: 12px; }
     .stage-action { gap: 8px; }
     .stage-verb { min-width: 7.5ch; }
@@ -151,8 +182,7 @@
     .poem-ink p { font-size: clamp(17px, 4.75vw, 24px); }
   }
   @media (max-height: 500px) and (min-width: 681px) {
-    :root { --rail: 52px; }
-    .alphabet { bottom: 4px; }
+    :root { --nav-bottom: 7px; --nav-key: 30px; }
     .masthead { padding-top: 15px; }
     .viewport { top: 36px; }
     .poem-frame { top: 43px; }
@@ -477,7 +507,24 @@ const context = stage.getContext('2d');
 const chapters = [];
 const links = [];
 
-for (const {letter, verb} of alphabet) {
+const actSize = Math.ceil(alphabet.length / 3);
+const actLists = ['ACT I', 'ACT II', 'ACT III'].map((name, index) => {
+  const act = document.createElement('div');
+  const label = document.createElement('p');
+  const letters = document.createElement('div');
+  act.className = 'act';
+  act.setAttribute('role', 'group');
+  label.className = 'act-title';
+  label.id = 'act-' + (index + 1);
+  label.textContent = name;
+  act.setAttribute('aria-labelledby', label.id);
+  letters.className = 'act-letters';
+  act.append(label, letters);
+  rail.append(act);
+  return letters;
+});
+
+for (const {index, letter, verb} of alphabet) {
   const chapter = document.createElement('section');
   const heading = document.createElement('h2');
   chapter.id = letter;
@@ -494,13 +541,16 @@ for (const {letter, verb} of alphabet) {
   link.href = '#' + letter;
   link.textContent = letter;
   link.setAttribute('aria-label', letter + ', ' + verb);
-  rail.append(link);
+  actLists[Math.floor(index / actSize)].append(link);
   links.push(link);
 }
 
 const GRID = 34;
 const TILE = 128;
-const colors = ['#96876d', '#795f36', '#4b320c'];
+const palette = getComputedStyle(document.documentElement);
+const colors = ['--mark-rest', '--mark-moving', '--mark-pressed'].map(
+  name => palette.getPropertyValue(name).trim(),
+);
 const glyphs = [...alphabet.map(scene => scene.letter), 'x'];
 
 function makeProofSorts() {
