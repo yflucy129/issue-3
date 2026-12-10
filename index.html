@@ -24,7 +24,8 @@
     --margin: clamp(20px, 5vw, 80px);
     --nav-bottom: clamp(10px, 2.1vh, 20px);
     --nav-key: 42px;
-    --rail: calc(var(--nav-bottom) + var(--nav-key) + 42px);
+    --player-size: 36px;
+    --rail: calc(var(--nav-bottom) + var(--nav-key) + 42px + var(--player-size));
     --beat: 100vh;
   }
   @supports (height: 100svh) {
@@ -70,11 +71,47 @@
   .open-poem[data-letter-shortcut]:focus-visible { outline: none; }
   .reel section { height: var(--beat); position: relative; }
   .reel section:focus { outline: none; }
-  .alphabet {
+  .navigation {
     position: fixed; z-index: 4; inset: auto var(--margin) calc(var(--nav-bottom) + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 9fr) minmax(0, 8fr);
-    gap: clamp(10px, 2vw, 28px);
     width: min(1060px, calc(100% - var(--margin) * 2)); margin-inline: auto;
+  }
+  .player {
+    min-height: var(--player-size); display: grid; grid-template-columns: 30px minmax(0, 1fr);
+    align-items: center; gap: 9px; padding-bottom: 5px;
+  }
+  .play-toggle {
+    display: grid; place-items: center; min-width: 30px; min-height: 28px; border: 0;
+    background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play-toggle:hover { background: var(--wash); }
+  .play-toggle::before {
+    content: ""; width: 0; height: 0; border-block: 5px solid transparent;
+    border-inline-start: 8px solid currentColor;
+  }
+  .play-toggle[data-playing]::before {
+    width: 9px; height: 10px; border: 0; border-inline: 2px solid currentColor;
+  }
+  .playhead {
+    --elapsed: 0%;
+    --track: linear-gradient(to right, var(--accent) 0 var(--elapsed), var(--rule) var(--elapsed) 100%);
+    width: 100%; height: 28px; margin: 0; padding: 0; appearance: none;
+    background: transparent; color: var(--accent); cursor: ew-resize;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .playhead::-webkit-slider-runnable-track { height: 3px; background: var(--track); }
+  .playhead::-moz-range-track { height: 3px; background: var(--track); }
+  .playhead::-webkit-slider-thumb {
+    appearance: none; width: 9px; height: 9px; margin-top: -3px;
+    border: 0; border-radius: 50%; background: currentColor;
+  }
+  .playhead::-moz-range-thumb {
+    width: 9px; height: 9px; border: 0; border-radius: 50%; background: currentColor;
+  }
+  .playhead:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+  .alphabet {
+    display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 9fr) auto minmax(0, 8fr);
+    gap: clamp(9px, 1.5vw, 24px);
   }
   .act {
     min-width: 0; border: 1px solid var(--rule); background: var(--reading-paper);
@@ -97,6 +134,61 @@
   .alphabet a[aria-current] {
     background: var(--yellow); color: var(--ink); font-weight: 700;
     box-shadow: inset 0 -2px var(--accent);
+  }
+  .alphabet .interval-link {
+    border: 1px solid var(--rule); background: var(--wash);
+    padding-inline: 11px; font-size: 11px; letter-spacing: .06em;
+  }
+  .alphabet .interval-link:is(:hover, [aria-current]) { background: var(--yellow); }
+  .interval {
+    position: fixed; z-index: 3; inset: 0;
+    display: grid; place-items: center;
+    padding: calc(56px + env(safe-area-inset-top)) var(--margin)
+      calc(var(--rail) + env(safe-area-inset-bottom));
+    background: var(--entry-paper); visibility: hidden; clip-path: inset(100% 0 0 0);
+    transition: clip-path 520ms cubic-bezier(.73,0,.23,1), visibility 0s 520ms;
+  }
+  body[data-scene="intermission"] .interval {
+    visibility: visible; clip-path: inset(0); transition-delay: 0s;
+  }
+  .interval-content {
+    width: min(620px, 100%); display: grid; justify-items: center;
+    gap: clamp(8px, 2.4vh, 26px); text-align: center;
+  }
+  .interval h2 {
+    margin: 0; font-size: clamp(33px, 6.4vw, 82px);
+    font-weight: 400; line-height: 1; letter-spacing: -.085em;
+  }
+  .snack {
+    display: grid; justify-items: center; gap: 11px; border: 0;
+    background: transparent; cursor: pointer; touch-action: manipulation;
+    padding: 7px 14px; font-size: clamp(12px, 1.5vw, 16px);
+  }
+  .snack:hover .snack-prompt { text-decoration: underline; text-underline-offset: 4px; }
+  .snack-art {
+    position: relative; display: block; width: clamp(78px, 17vh, 146px);
+    aspect-ratio: 1 / 1; color: var(--accent);
+  }
+  .snack-bag {
+    position: absolute; inset: 39% 7% 2%; background: var(--ink);
+    clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  }
+  .snack-bag::before {
+    content: ""; position: absolute; inset: 2px; clip-path: inherit;
+    background: repeating-linear-gradient(
+      90deg, var(--reading-paper) 0 16%, var(--yellow) 16% 32%
+    );
+  }
+  .snack-kernels {
+    position: absolute; inset: 0 8% auto; display: grid; place-items: center;
+    height: 47%; font-size: clamp(24px, 5vh, 42px); line-height: .48; letter-spacing: -.13em;
+  }
+  .snack-kernels span:first-child { transform: translateX(.12em) rotate(-9deg); }
+  .snack-kernels span:last-child { transform: translateX(-.1em) rotate(5deg); }
+  .snack-art[data-popped] .snack-kernels { transform: translateY(-8px) rotate(9deg); }
+  .snack-pop {
+    position: absolute; z-index: 1; top: 34%; left: 50%; pointer-events: none;
+    font-size: clamp(17px, 4.4vh, 35px); line-height: 1;
   }
   .fallback {
     display: grid; position: fixed; inset: 0; place-items: center;
@@ -161,9 +253,10 @@
   }
   .poem-line { display: block; }
   [hidden] { display: none; }
-  @media (max-width: 760px) {
-    :root { --nav-bottom: 10px; --nav-key: 36px; --rail: calc(var(--nav-bottom) + 3 * var(--nav-key) + 26px); }
+  @media (max-width: 900px) {
+    :root { --nav-bottom: 10px; --nav-key: 36px; --rail: calc(var(--nav-bottom) + 3 * var(--nav-key) + 58px + var(--player-size)); }
     .alphabet { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .alphabet .interval-link { min-height: 28px; }
     .act { display: grid; grid-template-columns: 53px minmax(0, 1fr); }
     .act-title {
       display: grid; place-items: center; border-bottom: 0; border-inline-end: 1px solid var(--rule);
@@ -187,8 +280,27 @@
     .viewport { top: 36px; }
     .poem-frame { top: 43px; }
   }
+  @media (max-height: 470px) {
+    .interval { padding-top: 38px; }
+    .interval-content { gap: 4px; }
+    .interval h2 { font-size: clamp(25px, 7vh, 38px); }
+    .snack { padding-block: 2px; gap: 4px; }
+    .snack-art { width: 66px; }
+    .snack-kernels { font-size: 17px; }
+  }
+  @media (max-width: 900px) and (max-height: 420px) {
+    :root { --nav-bottom: 6px; --nav-key: 28px; --player-size: 30px; --rail: calc(var(--nav-bottom) + 3 * var(--nav-key) + 48px + var(--player-size)); }
+    .alphabet .interval-link { min-height: 24px; }
+  }
+  @media (max-height: 390px) {
+    .interval-content {
+      width: min(420px, 100%); grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center; column-gap: 12px;
+    }
+    .interval h2 { font-size: clamp(20px, 5.6vw, 32px); }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .entry, body:not([data-view="entry"]) .entry, .reading, .poem-frame, .enter { transition: none; }
+    .entry, body:not([data-view="entry"]) .entry, .reading, .poem-frame, .enter, .interval { transition: none; }
   }
 </style>
 </head>
@@ -204,10 +316,28 @@
 </div>
 <div class="fallback" id="fallback" aria-hidden="true">A</div>
 <main class="reel" aria-label="Verb, an alphabet of actions" inert></main>
+<section class="interval" aria-labelledby="interval-heading" inert>
+  <div class="interval-content">
+    <h2 id="interval-heading">Intermission</h2>
+    <button type="button" class="snack">
+      <span class="snack-art" aria-hidden="true">
+        <span class="snack-kernels"><span>***</span><span>****</span></span>
+        <span class="snack-bag"></span>
+      </span>
+      <span class="snack-prompt">Pop some popcorn</span>
+    </button>
+  </div>
+</section>
 <section id="reading" class="reading" aria-label="Poem" inert>
   <div class="poem-frame" id="poem-frame"></div>
 </section>
-<nav class="alphabet" aria-label="Choose a letter" inert></nav>
+<div class="navigation" inert>
+  <div class="player" role="group" aria-label="Playback controls" hidden>
+    <button class="play-toggle" id="play-toggle" type="button" aria-label="Play"></button>
+    <input class="playhead" id="playhead" type="range" min="0" max="1" step="1" value="0" aria-label="Playback position">
+  </div>
+  <nav class="alphabet" aria-label="Choose a letter"></nav>
+</div>
 <section class="entry" id="intro" aria-labelledby="entry-title">
   <div class="entry-layout">
     <div>
@@ -492,6 +622,10 @@ const stage = document.getElementById('stage');
 const fallback = document.getElementById('fallback');
 const reel = document.querySelector('.reel');
 const rail = document.querySelector('.alphabet');
+const navigation = document.querySelector('.navigation');
+const player = document.querySelector('.player');
+const playToggle = document.getElementById('play-toggle');
+const playhead = document.getElementById('playhead');
 const masthead = document.querySelector('.masthead');
 const letterLabel = document.getElementById('letter');
 const verbLabel = document.getElementById('verb');
@@ -500,6 +634,10 @@ const entry = document.getElementById('intro');
 const enter = document.getElementById('enter');
 const opener = document.getElementById('open-poem');
 const closer = document.getElementById('close-poem');
+const interval = document.querySelector('.interval');
+const snack = interval.querySelector('.snack');
+const snackArt = snack.querySelector('.snack-art');
+const snackBag = snackArt.querySelector('.snack-bag');
 const reading = document.getElementById('reading');
 const poemFrame = document.getElementById('poem-frame');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -508,6 +646,22 @@ const chapters = [];
 const links = [];
 
 const actSize = Math.ceil(alphabet.length / 3);
+const intervalIndex = actSize * 2;
+const stops = alphabet.map(scene => scene.index);
+stops.splice(intervalIndex, 0, null);
+const cueTimes = [0];
+for (const index of stops) {
+  cueTimes.push(cueTimes.at(-1) + (index === null ? 8000 : alphabet[index].duration));
+}
+const totalTime = cueTimes.at(-1);
+playhead.max = String(totalTime);
+const intervalStop = document.createElement('section');
+intervalStop.id = 'intermission';
+intervalStop.setAttribute('aria-hidden', 'true');
+const intervalLink = document.createElement('a');
+intervalLink.className = 'interval-link';
+intervalLink.href = '#intermission';
+intervalLink.textContent = 'Intermission';
 const actLists = ['ACT I', 'ACT II', 'ACT III'].map((name, index) => {
   const act = document.createElement('div');
   const label = document.createElement('p');
@@ -520,11 +674,13 @@ const actLists = ['ACT I', 'ACT II', 'ACT III'].map((name, index) => {
   act.setAttribute('aria-labelledby', label.id);
   letters.className = 'act-letters';
   act.append(label, letters);
+  if (index === 2) rail.append(intervalLink);
   rail.append(act);
   return letters;
 });
 
 for (const {index, letter, verb} of alphabet) {
+  if (index === intervalIndex) reel.append(intervalStop);
   const chapter = document.createElement('section');
   const heading = document.createElement('h2');
   chapter.id = letter;
@@ -640,7 +796,7 @@ if (context) {
   fallback.hidden = true;
 }
 
-const epoch = performance.now();
+const morphTime = 820;
 let current = -1;
 let step = 1;
 let width = 1;
@@ -654,14 +810,40 @@ let viewChangedAt = performance.now();
 let stageLeft = 0;
 let stageTop = 0;
 let hitArea = '';
+let playing = !reduced.matches;
+let seeking = false;
+let timeInStop = 0;
+let lastFrame = null;
+let lastScroll = -Infinity;
+let playAfter = 0;
 const tilt = {x: 0, y: 0, targetX: 0, targetY: 0, stamp: 0};
+
+const chapterLink = index => index === null ? intervalLink : links[index];
+
+function syncStage() {
+  const inInterval = current === null && view === 'stage';
+  document.body.dataset.scene = inInterval ? 'intermission' : 'letter';
+  interval.inert = !inInterval;
+  opener.inert = view !== 'stage' || inInterval;
+  stageAction.hidden = view === 'reading' || inInterval;
+}
 
 function setChapter(index) {
   if (index === current) return;
-  links[current]?.removeAttribute('aria-current');
+  chapterLink(current)?.removeAttribute('aria-current');
+  if (view === 'stage' && !reduced.matches && (index === null || current === null)) {
+    playAfter = Math.max(playAfter, performance.now() + 520);
+  }
   current = index;
+  timeInStop = 0;
+  chapterLink(index).setAttribute('aria-current', 'location');
+  syncStage();
+  if (index === null) {
+    stage.dataset.letter = 'intermission';
+    resetTilt();
+    return;
+  }
   const {letter, verb} = alphabet[index];
-  links[index].setAttribute('aria-current', 'location');
   letterLabel.textContent = fallback.textContent = letter;
   verbLabel.textContent = verb;
   stage.dataset.letter = letter;
@@ -684,9 +866,9 @@ function measure() {
   scrolled();
 }
 
-function pose(index, now, buffer) {
+function pose(index, time, buffer) {
   const scene = alphabet[index];
-  const phase = reduced.matches ? 0 : ((now - epoch + index * 813) % scene.duration) / scene.duration;
+  const phase = reduced.matches ? 0 : clamp(time / scene.duration);
   for (let i = 0; i < scene.points.length; i++) {
     const p = scene.points[i];
     const mark = buffer[i];
@@ -734,7 +916,7 @@ function resetTilt() {
 }
 
 function aimTilt(event) {
-  if (view !== 'stage' || reduced.matches || event.pointerType === 'touch') return;
+  if (view !== 'stage' || current === null || reduced.matches || event.pointerType === 'touch') return;
   const x = event.clientX - stageLeft;
   const y = event.clientY - stageTop;
   if (x < 0 || x > width || y < 0 || y > height) {
@@ -826,30 +1008,87 @@ function draw(count) {
   if (view === 'stage') placeOpener(left, top, right, bottom);
 }
 
-function render(now) {
-  request = 0;
-  const cursor = clamp(scroll / step, 0, alphabet.length - 1);
-  const nearest = Math.round(cursor);
-  setChapter(nearest);
-  if (!context || (view !== 'stage' && (reduced.matches || now - viewChangedAt > 800))) return;
+function timeCode(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
 
-  if (jump && !reduced.matches && now < jump.start + 820) {
-    const count = pose(nearest, now, toPose);
-    const progress = smooth(0, 1, (now - jump.start) / 820);
+function showPlayback(position) {
+  const time = cueTimes[position] + timeInStop;
+  if (!seeking) playhead.value = String(Math.round(time));
+  playhead.style.setProperty('--elapsed', (100 * time / totalTime).toFixed(2) + '%');
+  const name = current === null ? 'Intermission' : alphabet[current].letter + ', ' + alphabet[current].verb;
+  const description = name + ' at ' + timeCode(time) + ' of ' + timeCode(totalTime);
+  if (playhead.getAttribute('aria-valuetext') !== description) {
+    playhead.setAttribute('aria-valuetext', description);
+  }
+  const label = playing ? 'Pause' : time >= totalTime ? 'Replay' : 'Play';
+  if (playToggle.getAttribute('aria-label') !== label) playToggle.setAttribute('aria-label', label);
+}
+
+function setPlaying(next) {
+  playing = next;
+  lastFrame = null;
+  playToggle.toggleAttribute('data-playing', playing);
+  requestRender();
+}
+
+function advancePlayback(now, position) {
+  const elapsed = lastFrame === null ? 0 : clamp(now - lastFrame, 0, 80);
+  lastFrame = now;
+  if (!playing || view !== 'stage' || document.hidden || seeking || now < playAfter ||
+      now - lastScroll < 360 || (jump && now - jump.start < morphTime)) return false;
+
+  const duration = cueTimes[position + 1] - cueTimes[position];
+  timeInStop = Math.min(duration, timeInStop + elapsed);
+  if (timeInStop < duration) return false;
+  if (position === stops.length - 1) {
+    setPlaying(false);
+    return false;
+  }
+  goTo(stops[position + 1], {locationMode: 'replace'});
+  return true;
+}
+
+function renderStage(now, cursor, nearest) {
+  if (jump && !reduced.matches && now - jump.start < morphTime) {
+    const count = pose(nearest, timeInStop, toPose);
+    const progress = smooth(0, 1, (now - jump.start) / morphTime);
     markCount = morph(jump.marks, jump.marks.length, toPose, count, progress);
   } else {
     jump = null;
-    const start = reduced.matches ? nearest : Math.floor(cursor);
-    const end = Math.min(start + 1, alphabet.length - 1);
-    const progress = reduced.matches ? 0 : smooth(.25, .75, cursor - start);
-    const aCount = pose(start, now, fromPose);
-    const bCount = progress > 0 ? pose(end, now, toPose) : 0;
-    markCount = morph(fromPose, aCount, toPose, bCount, progress);
+    const start = Math.floor(cursor);
+    const a = stops[start];
+    const b = stops[Math.min(start + 1, stops.length - 1)];
+    if (reduced.matches || a === null || b === null || a === b || now - lastScroll >= 450) {
+      markCount = pose(nearest, timeInStop, output);
+    } else {
+      const scrollMix = smooth(.25, .75, cursor - start);
+      const settled = smooth(150, 450, now - lastScroll);
+      const progress = mix(scrollMix, nearest === a ? 0 : 1, settled);
+      const aCount = pose(a, a === nearest ? timeInStop : 0, fromPose);
+      const bCount = progress > 0 ? pose(b, b === nearest ? timeInStop : 0, toPose) : 0;
+      markCount = morph(fromPose, aCount, toPose, bCount, progress);
+    }
   }
-
   easeTilt(now);
   draw(markCount);
-  if (!reduced.matches) requestRender();
+}
+
+function render(now) {
+  request = 0;
+  const cursor = clamp(scroll / step, 0, stops.length - 1);
+  const position = Math.round(cursor);
+  const nearest = stops[position];
+  setChapter(nearest);
+  if (advancePlayback(now, position)) return;
+  showPlayback(position);
+
+  const visible = view === 'stage' || (!reduced.matches && now - viewChangedAt <= 800);
+  if (nearest !== null && context && visible) renderStage(now, cursor, nearest);
+  if ((view === 'stage' && playing) || (nearest !== null && context && visible && !reduced.matches)) {
+    requestRender();
+  }
 }
 
 function requestRender() {
@@ -857,26 +1096,34 @@ function requestRender() {
 }
 
 function scrolled() {
-  scroll = window.scrollY;
+  const next = window.scrollY;
+  if (next !== scroll) lastScroll = performance.now();
+  scroll = next;
   if (jump && Math.abs(scroll - jump.destination) > 3) jump = null;
   requestRender();
 }
 
 function setView(next) {
-  if (next !== view) viewChangedAt = performance.now();
+  if (next !== view) {
+    viewChangedAt = performance.now();
+    lastFrame = null;
+    if (next === 'stage' && !reduced.matches) {
+      playAfter = viewChangedAt + (view === 'entry' ? 780 : 660);
+    }
+  }
   view = next;
   const inEntry = view === 'entry';
   const inReading = view === 'reading';
   document.body.dataset.view = view;
   document.documentElement.classList.toggle('stage-locked', view !== 'stage');
   entry.inert = !inEntry;
-  masthead.inert = rail.inert = inEntry;
+  masthead.inert = navigation.inert = inEntry;
+  player.hidden = view !== 'stage';
   reel.inert = view !== 'stage';
-  opener.inert = view !== 'stage';
   opener.setAttribute('aria-expanded', String(inReading));
   reading.inert = !inReading;
   closer.hidden = !inReading;
-  stageAction.hidden = inReading;
+  syncStage();
   if (view !== 'stage') resetTilt();
   requestRender();
 }
@@ -924,10 +1171,13 @@ function trackLocation(hash, replace = false) {
   else history.pushState(null, '', hash);
 }
 
-function goTo(index, addHistory = true) {
-  const chapter = chapters[index];
+function goTo(index, {locationMode = 'push', transition = true} = {}) {
+  const chapter = index === null ? intervalStop : chapters[index];
   if (!chapter) return;
-  if (view === 'stage' && !reduced.matches && context && markCount && index !== current) {
+  if (index === null) {
+    jump = null;
+    if (view !== 'stage') setView('stage');
+  } else if (transition && view === 'stage' && current !== null && !reduced.matches && context && markCount && index !== current) {
     jump = {
       marks: output.slice(0, markCount).map(mark => ({...mark})),
       start: performance.now(),
@@ -936,13 +1186,15 @@ function goTo(index, addHistory = true) {
   }
   if (view === 'reading') showPoem(index, Math.sign(index - current));
   setChapter(index);
-  if (addHistory) trackLocation('#' + chapter.id + (view === 'reading' ? '-poem' : ''));
+  if (locationMode !== 'none') {
+    trackLocation('#' + chapter.id + (view === 'reading' ? '-poem' : ''), locationMode === 'replace');
+  }
   window.scrollTo(0, chapter.offsetTop);
   scrolled();
 }
 
 function openPoem() {
-  if (view !== 'stage' || current < 0) return;
+  if (view !== 'stage' || current === null || current < 0) return;
   jump = null;
   setView('reading');
   goTo(current);
@@ -973,32 +1225,114 @@ function followLink(event) {
   const a = event.target.closest('a');
   if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (a.hash === '#intro') openEntry();
-  else goTo(alphabet.findIndex(scene => '#' + scene.letter === a.hash));
+  if (a.hash === '#intro') {
+    openEntry();
+  } else if (a.hash === '#intermission') {
+    goTo(null);
+    snack.focus({preventScroll: true});
+  } else {
+    goTo(alphabet.findIndex(scene => '#' + scene.letter === a.hash));
+  }
 }
 
 function followHash() {
+  if (location.hash === '#intermission') {
+    goTo(null, {locationMode: 'none'});
+    return;
+  }
   const route = /^#([A-Z])(-poem)?$/i.exec(location.hash);
   if (!route) {
     setView('entry');
     return;
   }
   setView(route[2] ? 'reading' : 'stage');
-  goTo(route[1].toUpperCase().charCodeAt(0) - 65, false);
+  goTo(route[1].toUpperCase().charCodeAt(0) - 65, {locationMode: 'none'});
+}
+
+function togglePlayback() {
+  if (!playing && Number(playhead.value) >= totalTime) {
+    goTo(stops[0], {locationMode: 'replace'});
+  }
+  setPlaying(!playing);
+}
+
+function seekPlayback() {
+  const time = Number(playhead.value);
+  const position = time >= totalTime ? stops.length - 1 : cueTimes.findIndex(end => end > time) - 1;
+  jump = null;
+  if (current !== stops[position]) {
+    goTo(stops[position], {locationMode: 'replace', transition: false});
+  }
+  timeInStop = time - cueTimes[position];
+  if (time === totalTime) setPlaying(false);
+  requestRender();
+}
+
+function releasePlayhead() {
+  if (!seeking) return;
+  seeking = false;
+  lastFrame = null;
+  requestRender();
+}
+
+function popSnack() {
+  playAfter = Math.max(playAfter, performance.now() + 1000);
+  if (reduced.matches) {
+    snackArt.toggleAttribute('data-popped');
+    return;
+  }
+  if (snackArt.querySelectorAll('.snack-pop').length >= 25) return;
+  snackBag.animate([
+    {transform: 'scale(1)'},
+    {transform: 'scale(1.09,.89)', offset: .26},
+    {transform: 'scale(.97,1.05)', offset: .58},
+    {transform: 'scale(1)'},
+  ], {duration: 420, easing: 'ease-out'});
+  const reach = snackArt.clientWidth;
+  for (let i = 0; i < 5; i++) {
+    const bit = document.createElement('span');
+    bit.className = 'snack-pop';
+    bit.textContent = i % 2 ? '+' : '*';
+    snackArt.append(bit);
+    const x = (i - 2 + (Math.random() - .5) * .7) * reach * .42;
+    const y = (.55 + Math.random() * .58) * reach;
+    const spin = (i - 2) * 35;
+    const bounce = bit.animate([
+      {transform: 'translate(-50%, 0) scale(.25)', easing: 'cubic-bezier(.16,.65,.36,1)'},
+      {transform: 'translate(calc(-50% + ' + x * .7 + 'px), ' + -y + 'px) rotate(' + spin + 'deg)', offset: .42,
+        easing: 'cubic-bezier(.55,.12,.85,.6)'},
+      {transform: 'translate(calc(-50% + ' + x + 'px), ' + reach * .59 + 'px) rotate(' + spin * 2 + 'deg) scale(.08)'},
+    ], {duration: 850, delay: 33 * i, fill: 'backwards'});
+    bounce.finished.then(() => bit.remove(), () => bit.remove());
+  }
 }
 
 rail.addEventListener('click', followLink);
 masthead.addEventListener('click', followLink);
+snack.addEventListener('click', popSnack);
+playToggle.addEventListener('click', togglePlayback);
+playhead.addEventListener('input', seekPlayback);
+playhead.addEventListener('pointerdown', () => { seeking = true; });
+window.addEventListener('pointerup', releasePlayhead);
+window.addEventListener('pointercancel', releasePlayhead);
 enter.addEventListener('click', enterAlphabet);
 opener.addEventListener('click', openPoem);
+opener.addEventListener('pointerdown', () => { playAfter = Math.max(playAfter, performance.now() + 500); });
 opener.addEventListener('blur', () => opener.removeAttribute('data-letter-shortcut'));
 closer.addEventListener('click', closePoem);
 window.addEventListener('scroll', scrolled, {passive: true});
 window.addEventListener('resize', measure, {passive: true});
 window.addEventListener('pointermove', aimTilt, {passive: true});
 document.documentElement.addEventListener('pointerleave', resetTilt);
-window.addEventListener('blur', resetTilt);
+window.addEventListener('blur', () => {
+  resetTilt();
+  releasePlayhead();
+});
 window.addEventListener('hashchange', followHash);
+document.addEventListener('visibilitychange', () => {
+  lastFrame = null;
+  requestRender();
+});
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && view === 'reading') {
     event.preventDefault();
@@ -1008,23 +1342,30 @@ window.addEventListener('keydown', event => {
   if (view === 'entry' || event.altKey || event.ctrlKey || event.metaKey) return;
   const isLetter = /^[a-z]$/i.test(event.key);
   const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-  if (!isLetter && (!direction || event.shiftKey)) return;
+  if (!isLetter && (!direction || event.shiftKey || event.target === playhead)) return;
   event.preventDefault();
-  if (isLetter && document.activeElement === opener) opener.dataset.letterShortcut = '';
-  const index = isLetter
-    ? event.key.toUpperCase().charCodeAt(0) - 65
+  const fromRail = rail.contains(document.activeElement);
+  const fromInterval = interval.contains(document.activeElement);
+  if (isLetter && (document.activeElement === opener || fromInterval)) opener.dataset.letterShortcut = '';
+  const index = isLetter ? event.key.toUpperCase().charCodeAt(0) - 65
+    : view === 'stage' ? stops[clamp(stops.indexOf(current) + direction, 0, stops.length - 1)]
     : clamp(current + direction, 0, alphabet.length - 1);
-  if (rail.contains(document.activeElement)) links[index].focus({preventScroll: true});
   goTo(index);
+  if (fromRail) chapterLink(index).focus({preventScroll: true});
+  else if (index === null) snack.focus({preventScroll: true});
+  else if (fromInterval) opener.focus({preventScroll: true});
 });
 reduced.addEventListener('change', () => {
   jump = null;
   resetTilt();
+  if (reduced.matches) setPlaying(false);
   for (const animation of poemFrame.getAnimations({subtree: true})) animation.cancel();
+  for (const animation of snackArt.getAnimations({subtree: true})) animation.cancel();
   requestRender();
 });
 measure();
 followHash();
+setPlaying(playing);
 </script>
 </body>
 </html>
